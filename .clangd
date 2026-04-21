@@ -1,0 +1,11 @@
+Index:
+  Background: Skip
+  StandardLibrary: No
+CompileFlags:
+  Compiler: clang
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None
+Completion:
+  HeaderInsertion: Never
+  MacroFilter: FuzzyMatch

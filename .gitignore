@@ -1,0 +1,14 @@
+out/
+.project.gf
+
+nob
+nob.old
+nob.exe*
+
+_data*
+*.gen.*
+
+.idea/
+
+save_data.bin
+recording.bin

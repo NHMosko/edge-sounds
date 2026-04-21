@@ -1,0 +1,48 @@
+name: Build
+on:
+  - push
+  - workflow_dispatch
+
+env:
+  NAME: ${{ gitea.repository }}
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        run: |
+          echo "machine ${{ github.server_url }} login x-access-token password ${{ github.token }}" | sed 's;https://;;' > ~/.netrc
+          git clone --depth 1 ${{ gitea.server_url }}/${{ gitea.repository }}.git ${{ gitea.workspace }}
+
+      - name: Download clang-20
+        run: |
+          bash -c "$(wget -O - https://apt.llvm.org/llvm.sh)"
+          update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 100
+
+      - name: Download libs
+        run: |
+          apt-get update -y
+          apt-get install -y gcc-multilib libx11-dev libgl-dev libglx-dev libxrandr-dev libsdl3-dev
+
+      - name: Build nob
+        run: |
+          clang -o ./nob ./nob.c
+
+      - name: Run build
+        run: |
+          ./nob release.sdl release.web
+
+      - name: Zip web build
+        run: |
+          cd ./out/web && zip -r9 ${{ env.NAME }}.release.web.zip *
+
+      - name: Upload build
+        run: |
+          export SHORT_SHA="$(echo $GITHUB_SHA | cut -c1-8)"
+
+          curl --user "pelicano-bot:${{ secrets.PACKAGES_TOKEN }}" --upload-file ./out/${{ env.NAME }}.release.sdl ${{ gitea.server_url }}/api/packages/${{ gitea.repository_owner }}/generic/${{env.NAME}}/$SHORT_SHA/${{ env.NAME }}.release.sdl.linux64
+          curl --user "pelicano-bot:${{ secrets.PACKAGES_TOKEN }}" --upload-file ./out/web/${{ env.NAME }}.release.web.zip ${{ gitea.server_url }}/api/packages/${{ gitea.repository_owner }}/generic//${{env.NAME}}/$SHORT_SHA/${{ env.NAME }}.release.web.zip
+
+          echo "Uploaded to: ${{ gitea.server_url }}/${{ gitea.repository_owner }}/-/packages/generic/${{env.NAME}}/$SHORT_SHA"
+

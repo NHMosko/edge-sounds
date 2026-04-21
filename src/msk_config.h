@@ -1,0 +1,10 @@
+#ifndef MSK_CONFIG_H
+#define MSK_CONFIG_H
+
+#include "msk/defines.h"
+#include "msk/math.h"
+#include "thing.h"
+
+#define MAX_SPRINGS 64
+
+#endif // MSK_CONFIG_H

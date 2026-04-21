@@ -1,0 +1,6 @@
+-fenable-matrix
+-DDEBUG
+-DGAME_DLIB_PATH=""
+-I./third_party/include/
+-DMSK_ASSERT_NOOP
+-DINPUT_RECORDING

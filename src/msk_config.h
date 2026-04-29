@@ -7,4 +7,9 @@
 
 #define MAX_SPRINGS 64
 
+#define AudioAssets \
+	Asset(BEEP, "./assets/frequency.wav") \
+// end
+	
+
 #endif // MSK_CONFIG_H

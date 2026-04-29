@@ -15,13 +15,144 @@ void game_main(
 	LAOT *t = &g->laot;
 	Springs *s = &g->springs;
 
-	Thing *quad = things_get_or_add(t, &g->quad, (Thing){0});
+	Thing *quad = things_get_or_add(t, &g->quad, (Thing){
+				.kind = KIND_QUAD,
+				.position = GAME_CENTER + vec2_n(150, -250),
+				.size = vec2_n(100, 100)
+			});
 
-	if (input->mouse_left) {
-		spring_vec2_to(s, g->quad, position, input->mouse_position, 30, 10, 1);
+	u32 radius = 400;
+	if (!g->initialized) {
+		g->origin = vec2_n(300, GAME_HEIGHT/2.);
+		g->initialized = true;
+		g->direction = vec2_n(1, 0);
+
+		for (f32 t = 0; t < 2*PI * 100; t += 0.01) {
+			vec2 pos = vec2_n(radius*cos(t) + GAME_CENTER.x, radius*sin(t) + GAME_CENTER.y);
+			g->coords[(u32)t] = pos;
+		}
+
+		g->current_pitch = 1.0;
+
+		things_add(t, (Thing){
+			.kind = KIND_QUAD,
+			.position = GAME_CENTER + vec2_n(250, 0),
+			.size = vec2_n(80, 80)
+		});
+
+		things_add(t, (Thing){
+			.kind = KIND_QUAD,
+			.position = GAME_CENTER + vec2_n(-250, 0),
+			.size = vec2_n(80, 80)
+		});
+
+		things_add(t, (Thing){
+			.kind = KIND_QUAD,
+			.position = GAME_CENTER + vec2_n(0, 250),
+			.size = vec2_n(200, 50)
+		});
+
+		things_add(t, (Thing){
+			.kind = KIND_QUAD,
+			.position = GAME_CENTER + vec2_n(0, -250),
+			.size = vec2_n(50, 200)
+		});
+
+		for (u32 k = 0; k < ArrayLen(t->things); k++) {
+			if (t->things[k].kind == KIND_QUAD) {
+				Thing *this_quad = &t->things[k].thing;
+				for (u32 i = this_quad->position.y; i < this_quad->position.y + this_quad->size.y; i++) {
+					for (u32 j = this_quad->position.x; j < this_quad->position.x + this_quad->size.x; j++) {
+						g->binary_map[i][j] = true;
+						log_debug("true i = %d, j = %d, map: %b", i, j, g->binary_map[i][j]);
+					}
+				}
+			}
+		}
 	}
 
-	r_quad_origin(r, quad->position, 100, COLOR_WHITE, 100./2);
+	vec2 vector = GAME_CENTER - g->origin;
+	if (input->mouse_left) {
+		//audio_play(audio, AUDIO_BEEP, 1.0, 1.0);
+		vector = input->mouse_position - g->origin;
+	}
+	f32 length = sqrtf(vector.x * vector.x + vector.y * vector.y);
+	// normalize vector
+	vector.x /= length;
+	vector.y /= length;
+
+	g->direction = vector;
+	
+
+	//if (g->origin.y < GAME_HEIGHT && !g->rising) {
+		//g->origin.y++;
+	//} else if (!g->rising) {
+		//g->rising = true;
+	//} else if (g->origin.y > 0 && g->rising){
+		//g->origin.y--;
+	//} else {
+		//g->rising = false;
+	//}
+
+	//if (g->direction.y < 1 && !g->rising) {
+		//g->direction.y += msk_dt;
+	//} else if (!g->rising) {
+		//g->rising = true;
+	//} else if (g->direction.y > -1 && g->rising){
+		//g->direction.y -= msk_dt;
+	//} else {
+		//g->rising = false;
+	//}
+	
+	for (u32 k = 0; k < ArrayLen(t->things); k++) {
+		if (t->things[k].kind == KIND_QUAD) {
+			Thing *this_quad = &t->things[k].thing;
+			r_quad(r, this_quad->position, this_quad->size, COLOR_WHITE);
+		}
+	}
+
+	//u32 i = 0;
+	//vec2 this_pixel = {g->origin.x + i, g->origin.y};
+	//while (!(this_pixel.x >= quad->position.x - 2.5 && this_pixel.x <= quad->position.x + 2.5 && this_pixel.y > quad->position.y - 10 && this_pixel.y <= quad->position.y + 10) && i < GAME_WIDTH) {
+		//r_quad(r, this_pixel, 1, COLOR_RED);
+		//i++;
+		//this_pixel = g->origin + i * g->direction;
+	//}
+	f32 distance = 0;
+	for (u32 i = 0; i < GAME_WIDTH; i++) {
+		vec2 this_pixel = g->origin + i * g->direction;
+		if (this_pixel.x < 0 || this_pixel.x > GAME_WIDTH || this_pixel.y < 0 || this_pixel.y > GAME_HEIGHT) {
+			break;
+		}
+		//log_debug("y = %d, h = %d, map: %b", (u32)this_pixel.y, (u32)this_pixel.x, g->binary_map[(u32)this_pixel.y][(u32)this_pixel.x]);
+		if (g->binary_map[(u32)this_pixel.y][(u32)this_pixel.x]) {
+			f32 dx = this_pixel.x - g->origin.x;
+			f32 dy = this_pixel.y - g->origin.y;
+			distance = sqrtf(dx * dx + dy * dy);
+			break;
+		} else {
+			r_quad(r, this_pixel, 1, COLOR_RED);
+		}
+
+	}
+	log_debug("distance: %.2f", distance);
+	// normalized distance for audio
+	float target_pitch = distance / 400.0f;
+	if (target_pitch < 0.0f) target_pitch = 0.0f;
+	if (target_pitch > 1.0f) target_pitch = 1.0f;
+	g->current_pitch += (target_pitch - g->current_pitch) * 0.1f;
+	audio_loop(audio, BUS_SFX, AUDIO_BEEP, 0.5, g->current_pitch);
+
+	g->t += msk_dt;
+	if (g->t >= 2*PI) {
+		g->t = 0;
+	}
+	g->origin.x = radius*cos(g->t) + GAME_CENTER.x;
+	g->origin.y = radius*sin(g->t) + GAME_CENTER.y;
+
+	for (u32 i = 0; i < ArrayLen(g->coords); i++) {
+		r_quad(r, g->coords[i], 1, COLOR_CYAN);
+	}
 	spring_update(s, t);
 }
 

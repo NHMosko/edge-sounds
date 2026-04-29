@@ -9,6 +9,7 @@
 
 typedef enum {
 	KIND_DEAD = 0,
+	KIND_QUAD,
 	KIND_OTHER,
 } Kind;
 
@@ -16,6 +17,7 @@ typedef struct {
 	Kind kind;
 
 	vec2 position;
+	vec2 size;
 } Thing;
 
 #endif //THING_H

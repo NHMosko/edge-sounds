@@ -137,9 +137,9 @@ static void game_main(
 	}
 	log_debug("distance: %.2f", distance);
 	// normalized distance for audio
-	float target_pitch = distance / 400.0f;
-	if (target_pitch < 0.0f) target_pitch = 0.0f;
-	if (target_pitch > 1.0f) target_pitch = 1.0f;
+	float target_pitch = distance / 200.0f;
+	//if (target_pitch < 0.0f) target_pitch = 0.0f;
+	//if (target_pitch > 1.0f) target_pitch = 1.0f;
 	g->current_pitch += (target_pitch - g->current_pitch) * 0.1f;
 	audio_loop(audio, BUS_SFX, AUDIO_BEEP, 0.5, g->current_pitch);
 

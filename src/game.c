@@ -164,10 +164,7 @@ void game_update_and_render(
 	Renderer *r,
 	AudioPlays *audio,
 	void *game_data,
-	usize game_size,
-
-	u8 *file,
-	u32 file_size
+	usize game_size
 ) {
 	msk_dt = input->delta_time;
 	msk_logger = logger;

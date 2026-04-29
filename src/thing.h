@@ -23,7 +23,8 @@ typedef enum {
 
 typedef struct {
 	Kind kind;
-	vec4 color;
+	vec2 position;
+	vec2 size;
 } Thing;
 
 #endif //THING_H

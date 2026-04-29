@@ -27,7 +27,7 @@
 #include <stb_image.h>
 
 #define MA_IMPLEMENTATION
-#define MA_NO_WASAPI
+#define MA_NO_DSOUND
 #define MA_NO_GENERATION
 #define MA_API static
 #include <miniaudio.h>
@@ -49,6 +49,11 @@ static bool fullscreen;
 
 static ma_engine audio_engine;
 static bool audio_ok;
+static ma_sound engine_sounds[MAX_AUDIO_PLAYS];
+static bool sound_active[MAX_AUDIO_PLAYS];
+static ma_sound looping_sounds[AUDIO_COUNT];
+static bool looping_active[AUDIO_COUNT];
+static ma_sound_group audio_groups[BUS_COUNT];
 
 static Input input;
 
@@ -208,6 +213,15 @@ static int SDLCALL load_textures(void* param) {
 
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
+	#ifdef _WIN32
+	{
+		if(AttachConsole(ATTACH_PARENT_PROCESS)){
+			freopen("CONOUT$","wb",stdout);
+			freopen("CONOUT$","wb",stderr);
+		}
+	}
+	#endif
+
 	// Heap-allocate so they can be modified in hot-reload
 	game = calloc(1, GAME_DATA_SIZE);
 	audio = calloc(1, sizeof(*audio) + KB(4));
@@ -225,6 +239,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 	logger->level = LOG_DEBUG;
 
 	{ // Start texture loading
+		mx_shared_textures = SDL_CreateMutex();
 		SDL_Thread *thread_tex_load = SDL_CreateThread(load_textures, "load_textures", NULL);
 		SDL_DetachThread(thread_tex_load);
 	}
@@ -274,8 +289,16 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 	ma_result result = ma_engine_init(0, &audio_engine);
 	if (result != MA_SUCCESS) {
 		logger_error(logger, "unable to initialize audio engine: %d", result);
+	} else {
+		audio_ok = true;
 	}
-	audio_ok = true;
+	for (u32 i = 0; i < ArrayLen(audio->buses); i++) {
+		ma_sound_group *group = &audio_groups[i];
+		ma_result result = ma_sound_group_init(&audio_engine, 0, NULL, group);
+		if (result != MA_SUCCESS) {
+			logger_error(logger, "unable to initialize audio group: %d", result);
+		}
+	}
 
 	// Initialize gamepad input
 	SDL_InitSubSystem(SDL_INIT_GAMEPAD);
@@ -390,6 +413,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *ev) {
 					// stop playing recording
 					debug_is_recording = false;
 					debug_playing_recording = false;
+				} break;
+				case SDLK_F7: {
+					memset(game, 0, GAME_DATA_SIZE);
 				} break;
 			#endif // defined(DEBUG)
 
@@ -532,9 +558,58 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	rgl_render_frame(&gl, gl_renderer, &tex_states, renderer, logger, viewport, 4);
 
 	if (audio_ok) {
+		// Free sounds
+		for (u32 i = 0; i < ArrayLen(engine_sounds); i++) {
+			if (sound_active[i] && !ma_sound_is_playing(&engine_sounds[i])) {
+				ma_sound_uninit(&engine_sounds[i]);
+				sound_active[i] = false;
+			}
+		}
+
 		// Play sounds
 		for (i32 i = 0; i < audio->play_count; i++) {
-			ma_engine_play_sound(&audio_engine, asset_audio_paths[audio->plays[i]], 0);
+			PlayableSound sound_asset = audio->plays[i];
+			for (u32 j = 0; j < ArrayLen(engine_sounds); j++) {
+				if (!sound_active[j]) {
+					ma_sound *sound = &engine_sounds[j];
+					ma_result result = ma_sound_init_from_file(&audio_engine, asset_audio_paths[sound_asset.asset], 0, &audio_groups[sound_asset.bus], NULL, sound);
+					if (result != MA_SUCCESS) {
+						log_error("Sound failed to load: %s", asset_audio_paths[sound_asset.asset]);
+					} else {
+						log_debug("Playing sound");
+						ma_sound_set_volume(sound, sound_asset.volume);
+						ma_sound_set_pitch(sound, sound_asset.pitch);
+						ma_sound_start(sound);
+						sound_active[j] = true;
+					}
+
+					break;
+					//ma_engine_play_sound(&audio_engine, asset_audio_paths[audio->plays[i].asset], 0);
+				}
+			}
+		}
+
+		// Loop sounds
+		for (u32 i = 0; i < ArrayLen(audio->loops); i++) {
+			PlayableSound sound_asset = audio->loops[i];
+			if (sound_asset.loop) {
+				ma_sound *sound = &looping_sounds[i];
+				if (!looping_active[i]) {
+					ma_result result = ma_sound_init_from_file(&audio_engine, asset_audio_paths[sound_asset.asset], 0, &audio_groups[sound_asset.bus], NULL, sound);
+					if (result != MA_SUCCESS) {
+						log_error("Sound failed to load: %s", asset_audio_paths[sound_asset.asset]);
+					} else {
+						log_debug("Playing sound");
+						ma_sound_set_looping(sound, MA_TRUE);
+						ma_sound_start(sound);
+						looping_active[i] = true;
+					}
+				}
+
+				ma_sound_set_volume(sound, sound_asset.volume);
+				ma_sound_set_pitch(sound, sound_asset.pitch);
+			}
+
 		}
 	}
 

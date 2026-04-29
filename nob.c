@@ -17,7 +17,7 @@
 #error "This project requires building with clang (because of matrix and vector extensions)"
 #endif
 
-#define NAME "gacha-the-frog"
+#define NAME "edge-sounds"
 
 #define BUILD_FOLDER "./out"
 #define SRC_FOLDER "./src"
@@ -585,7 +585,7 @@ static bool build_sdl(bool force, bool debug, File_Paths *dependencies) {
 	}
 	#endif
 
-	bool sanitize_address = true;
+	bool sanitize_address = false;
 	if (sanitize_address && debug) {
 		cmd_append(&cmd, "-fsanitize=address");
 	} else {

@@ -1,8 +1,7 @@
 #include "msk/color.h"
 #include "msk/random.h"
 #include "msk/game.h"
-#include "msk/renderer.h"
-#include "msk/logging.h"
+#include "_data_sprite_includer.gen.h"
 #include "game.h"
 
 static void game_main(
@@ -15,11 +14,21 @@ static void game_main(
 	LAOT *t = &g->laot;
 	Springs *s = &g->springs;
 
+	static bool QUADTIME = false;
+# if QUADTIME
 	Thing *quad = things_get_or_add(t, &g->quad, (Thing){
 				.kind = KIND_QUAD,
 				.position = GAME_CENTER + vec2_n(150, -250),
 				.size = vec2_n(100, 100)
 			});
+#endif 
+
+	Thing *image = things_get_or_add(t, &g->image, (Thing){
+			.kind = KIND_OTHER,
+			.size = 1000,
+			.position = GAME_CENTER - 500,
+			.sprite = sprite_test
+		});
 
 	u32 radius = 400;
 	if (!g->initialized) {
@@ -34,6 +43,7 @@ static void game_main(
 
 		g->current_pitch = 1.0;
 
+	#if QUADTIME
 		things_add(t, (Thing){
 			.kind = KIND_QUAD,
 			.position = GAME_CENTER + vec2_n(250, 0),
@@ -69,6 +79,7 @@ static void game_main(
 				}
 			}
 		}
+	#endif
 	}
 
 	vec2 vector = GAME_CENTER - g->origin;
@@ -110,6 +121,7 @@ static void game_main(
 			r_quad(r, this_quad->position, this_quad->size, COLOR_WHITE);
 		}
 	}
+	r_sprite(r, image->sprite, image->position, 1000);
 
 	//u32 i = 0;
 	//vec2 this_pixel = {g->origin.x + i, g->origin.y};
@@ -125,7 +137,12 @@ static void game_main(
 			break;
 		}
 		//log_debug("y = %d, h = %d, map: %b", (u32)this_pixel.y, (u32)this_pixel.x, g->binary_map[(u32)this_pixel.y][(u32)this_pixel.x]);
+		//
+	#if QUADTIME
 		if (g->binary_map[(u32)this_pixel.y][(u32)this_pixel.x]) {
+	#else
+		if (image->sprite.pixels[(u32)this_pixel.y * (u32)image->sprite.size.x + (u32)this_pixel.x]) {
+	#endif
 			f32 dx = this_pixel.x - g->origin.x;
 			f32 dy = this_pixel.y - g->origin.y;
 			distance = sqrtf(dx * dx + dy * dy);

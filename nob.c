@@ -57,6 +57,7 @@ static bool wait_watch(bool watch, File_Paths paths, int argc, char **argv);
 static bool starts_with(const char *s1, const char *s2, const char **out_after); 
 static bool clean_recursive_cwd(void);
 static bool remove_dir(const char *dir_path);
+static bool same_folder(const char *file, const char *folder);
 
 #ifdef _WIN32
 #define EXE(path) path ".exe"
@@ -469,7 +470,8 @@ static bool build_bake_image(bool force, File_Paths *dependencies) {
 			const char *image = 0;
 			starts_with(image_src, src_folder, &image);
 			image++; // skip first slash
-			if (!current_folder || !starts_with(image, current_folder, 0)) {
+
+			if (!current_folder || !same_folder(image, current_folder)) {
 				if (cmd.count != file_start) {
 					nob_sb_appendf(&sb_ss, "Asset(%s, \"%s\") \\\n", current_folder, target);
 					if (force || rebuilt || needs_rebuild(target, &cmd.items[file_start], cmd.count-file_start)) {
@@ -689,4 +691,15 @@ static bool starts_with(const char *s1, const char *s2, const char **out_after) 
 		return true;
 	}
 	return false;
+}
+
+static bool same_folder(const char *file, const char *folder) {
+	const char *file_name = 0;
+	if (!starts_with(file, folder, &file_name)) {	
+		return false;
+	}
+	if (strchr(file_name, '/') != 0 || strchr(file_name, '\\') != 0) {
+		return false;
+	}
+	return true;
 }

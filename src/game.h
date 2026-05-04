@@ -4,6 +4,9 @@
 #include "msk/defines.h"
 #include "msk/things.h"
 #include "msk/springs.h"
+#include "msk/asset_loader.h"
+#include "msk/renderer.h"
+#include "msk/logging.h"
 
 #define GAME_WIDTH 1920
 #define GAME_HEIGHT 1080
@@ -21,12 +24,14 @@ typedef struct {
 
 	bool initialized;
 	thing_idx quad;
-	vec2 origin;
+	thing_idx image;
 	bool rising;
-	vec2 direction;
-	f32 t;
 	vec2 coords[1024];
 	bool binary_map[GAME_HEIGHT][GAME_WIDTH];
+
+	vec2 origin;
+	vec2 direction;
+	f32 t;
 	f32 current_pitch;
 } Game;
 

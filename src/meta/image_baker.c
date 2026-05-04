@@ -95,6 +95,9 @@ int main(int argc, char **argv) {
 	i32 current_byte = 0;
 	for (i32 i = 0; i < image_count; i++) {
 		Image img = images[i];
+		u32 pixel_count = img.height * img.width;
+		bool pixels[pixel_count];
+		u32 next_pixel = 0;
 		if (img.data) {
 			for (i32 y = 0; y < img.height; y++) {
 				i32 alpha_offset = 0;
@@ -107,6 +110,10 @@ int main(int argc, char **argv) {
 						out_img.data[y*out_img.width*out_img.channels + out_byte] = 255;
 						alpha_offset++;
 					}
+					if (img.channels == 4 && src_byte % 4 == 3) {
+						pixels[next_pixel] = img.data[y * img.width*img.channels + src_byte] > 120 ? true : false;  
+						next_pixel++;
+					}
 				}
 			}
 
@@ -118,14 +125,30 @@ int main(int argc, char **argv) {
 			vec2 pix_size = vec2_n(img.width, img.height) / img.height;
 
 			nob_sb_appendf(&sb_s, 
+				"static const bool sprite_%s_pixels[] = {",
+				sprite_name
+			);
+			for (u32 i = 0; i < pixel_count; i++) {
+				nob_sb_appendf(&sb_s, "%d,", pixels[i]);
+			}
+			nob_sb_appendf(&sb_s, "};\n");
+
+
+			nob_sb_appendf(&sb_s, 
 				"static const RenderSprite sprite_%s = {.spritesheet = A_SS_%s, \
 .coords = (vec2){%.12f, %.12f}, \
-.size = (vec2){%.12f, %.12f}, .pix_size = (vec2){%.12f, %.12f}};\n", 
+.size = (vec2){%.12f, %.12f}, \
+.pix_size = (vec2){%.12f, %.12f}, \
+.pixels = sprite_%s_pixels, \
+.pixel_count = %d, \
+};\n", 
 				sprite_name, spritesheet,
 				coords.x, coords.y, 
 				size.x, size.y,
-				pix_size.x, pix_size.y
+				pix_size.x, pix_size.y,
+				sprite_name, pixel_count
 			);
+
 
 			current_byte += img.width * out_img.channels + IMAGE_GAP * out_img.channels;
 		}

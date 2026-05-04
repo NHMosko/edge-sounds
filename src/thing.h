@@ -13,18 +13,11 @@ typedef enum {
 	KIND_OTHER,
 } Kind;
 
-typedef enum {
-	BODY_TYPE_NONE = 0,
-	BODY_TYPE_BOX,
-	BODY_TYPE_CIRCLE,
-	BODY_TYPE_CAPSULE,
-	BODY_TYPE_COUNT,
-} BodyType;
-
 typedef struct {
 	Kind kind;
 	vec2 position;
 	vec2 size;
+	RenderSprite sprite;
 } Thing;
 
 #endif //THING_H

@@ -8,7 +8,8 @@ typedef struct {
 	vec2 coords;
 	vec2 size;
 	vec2 pix_size;
-	u8 *pixels;
+	const bool *pixels;
+	u32 pixel_count;
 } RenderSprite;
 
 #endif // SPRITE_H
